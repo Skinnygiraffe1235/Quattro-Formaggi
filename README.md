@@ -103,6 +103,7 @@ Control Reverb	Mouse Wheel
 
 Future Improvements
 
+* Motion control using a webcam or phone gyroscope
 * Preset Saving and Loading
 * MIDI Visual Feedback
 * Session Recording
