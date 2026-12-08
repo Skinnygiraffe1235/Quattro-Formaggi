@@ -81,7 +81,7 @@ The everyday controls (Controls) open in a panel to the left of the pad, and an 
     * Each parameter is a small knob. Drag a knob up / down to turn it (hold Shift for fine control), scroll over it, or double-click to reset it
     * A small dot on each knob's ring marks the default; edited values are shown in the instrument colour
     * Values are shown the way musicians read them: times in ms or s, frequencies in Hz or kHz, Detune and vibrato Depth in cents (ct), Pan as L / C / R, Tilt from −100 to +100, and everything else from 0 to 100 (how far up its range it is). The engine still receives its own internal values
-    * The Mood Pad also scales eight of these: Speed, Pressure, Noise and Colour (Bow), Low-pass and Saturation (Tone), Depth (Vibrato) and Stereo (Output)
+    * The Mood Pad and Space together control 13 parameters (listed under Sound Design). Eight of them also have a knob here: Speed, Pressure, Noise and Colour (Bow), Low-pass and Saturation (Tone), Depth (Vibrato) and Stereo (Output), plus the three Reverb knobs, which follow Space
     * While the editor is open, a small Reset button appears just below the Under the hood button. It puts every parameter of the selected instrument back to its default
     * There is no separate title row: the selected instrument is already shown in the top bar, which keeps more room for the knobs
     * Edits are heard straight away, including on notes already playing, and are saved in the browser, so they are still there after a reload
@@ -190,7 +190,13 @@ The default presets are defined in params.js, together with the range of every p
 
 The Reverb settings are shared by all instruments. The Space control sets all three (Mix, Size, Damping); the Reverb knobs in the editor can then fine-tune them. Whichever you touch last wins.
 
-The Mood Pad scales each instrument's preset rather than replacing it. With the dot in the centre of the pad, every instrument plays exactly its own preset. Moving the dot pushes bow force, bow speed, bow noise, vibrato, saturation, filter cutoff and stereo spread up or down from those preset values. This keeps the cello darker and heavier than the violins at every position on the pad. Notes that are already playing follow the pad as it moves.
+The Mood Pad scales each instrument's preset rather than replacing it. With the dot in the centre of the pad, every instrument plays exactly its own preset. Together with Space, the Mood Pad forms a three-dimensional control space that drives 13 synthesis parameters:
+
+* Intensity (Soft ↔ Aggressive): bow pressure, bow speed, bow noise, saturation and vibrato depth
+* Brightness (Bright ↔ Dark): low-pass cutoff, bow noise colour, stereo spread, amplitude and velocity
+* Space: reverb mix, size and damping
+
+Moving the dot pushes the first ten up or down from those preset values. This keeps the cello darker and heavier than the violins at every position on the pad. Notes that are already playing follow the pad as it moves.
 
 
 
