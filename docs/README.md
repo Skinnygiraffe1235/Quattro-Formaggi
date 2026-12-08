@@ -39,22 +39,23 @@ The server, the browser page and SuperCollider can be started in any order. A MI
 
 Controls
 
-Action	Control
-Play Notes	Computer Keyboard: A S D F G H J K L ; ' (white keys, C4 to F5) and W E T Y U O P (black keys)
-Play Notes	Piano Roll or MIDI Keyboard
-Shape Sound	Drag the Mood Pad, or turn Brightness and Intensity in the Controls panel
-Latch the Pad	Right-click the Mood Pad (right-click again, left-click or Esc to release)
-Change Reverb	Mouse Wheel over the Mood Pad, Up / Down Arrow, or the Space knob
-Change Instrument	Left / Right Arrow, or the instrument selector in the top bar
-Change Octave	Z / X
-Note Strength	+ / − keys, or the Velocity knob
-Randomize Patch	Space, Double Click the Mood Pad, or the Randomize button
-Loop a Phrase	Enter (ready) → play → Enter (loops) → Enter (stops)
-Quantize the Loop	Q while looping (again to undo)
-Open / Close Under the hood	Tab
-Edit a Parameter	Drag its knob up / down (Shift for fine control); double-click to reset
-Reset an Instrument	Reset button below the Under the hood button
-Show / Hide Keyboard	Piano roll button under the pad
+| Action | Control |
+| --- | --- |
+| Play Notes | Computer Keyboard: A S D F G H J K L ; ' (white keys, C4 to F5) and W E T Y U O P (black keys) |
+| Play Notes | Piano Roll or MIDI Keyboard |
+| Shape Sound | Drag the Mood Pad, or turn Brightness and Intensity in the Controls panel |
+| Latch the Pad | Right-click the Mood Pad (right-click again, left-click or Esc to release) |
+| Change Reverb | Mouse Wheel over the Mood Pad, Up / Down Arrow, or the Space knob |
+| Change Instrument | Left / Right Arrow, or the instrument selector in the top bar |
+| Change Octave | Z / X |
+| Note Strength | + / − keys, or the Velocity knob |
+| Randomize Patch | Space, Double Click the Mood Pad, or the Randomize button |
+| Loop a Phrase | Enter (ready) → play → Enter (loops) → Enter (stops) |
+| Quantize the Loop | Q while looping (again to undo) |
+| Open / Close Under the hood | Tab |
+| Edit a Parameter | Drag its knob up / down (Shift for fine control); double-click to reset |
+| Reset an Instrument | Reset button below the Under the hood button |
+| Show / Hide Keyboard | Piano roll button under the pad |
 
 ⸻
 
