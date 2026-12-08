@@ -144,6 +144,3 @@ vite.config.ts.timestamp-*
 
 # macOS folder metadata
 .DS_Store
-
-# Private notes, not for the repository
-docs/TUTORIAL_SCRIPT.md
