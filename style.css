@@ -1,389 +1,1182 @@
 :root {
-  --bg: #06060c;
-  --panel: rgba(255,255,255,0.08);
-  --text: #f3f1ff;
-  --muted: rgba(255,255,255,0.65);
   --inst: #ffd36e;
   --space: #6e98ff;
+
+  --plugin-w: 1280px;
+  --plugin-h: 800px;
+  --frame: 100px;
+  --column: calc(var(--plugin-w) - var(--frame) * 2);
+
+  --chassis-top: #18161c;
+  --chassis-bottom: #111014;
+
+  --text: #ece8f2;
+  --text-dim: rgba(236, 232, 242, 0.56);
+  --text-faint: rgba(236, 232, 242, 0.32);
+
+  --sans: "SF Pro Text", -apple-system, BlinkMacSystemFont, Inter, "Helvetica Neue", Arial, sans-serif;
+  --display: "Didot", "Bodoni 72", "Playfair Display", Georgia, serif;
+  --mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+
+  --scale: 1;
+
+  --label-size: 10.5px;
+
+  --keys-h: 72px;
+  --label-weight: 600;
+  --label-tracking: 2px;
 }
 
-body[data-instrument="violin1"] { --inst: #ffd36e; --space: #6e98ff; }
-body[data-instrument="violin2"] { --inst: #ff8cba; --space: #8cffd1; }
-body[data-instrument="viola"] { --inst: #b99cff; --space: #d6ff8c; }
-body[data-instrument="cello"] { --inst: #6ea8ff; --space: #ffb36e; }
+body[data-instrument="violin1"] { --inst: #ffd36e; --space: #6e98ff; --intensity: #ff7a6b; }
+body[data-instrument="violin2"] { --inst: #ff8cba; --space: #8cffd1; --intensity: #ffb56b; }
+body[data-instrument="viola"]   { --inst: #b99cff; --space: #d6ff8c; --intensity: #ff7a6b; }
+body[data-instrument="cello"]   { --inst: #6ea8ff; --space: #ffb36e; --intensity: #ff6f7d; }
 
-* {
-  box-sizing: border-box;
-}
+* { box-sizing: border-box; }
+
+html, body { height: 100%; }
 
 body {
   margin: 0;
-  min-height: 100vh;
-  background:
-    radial-gradient(circle at 50% 12%, color-mix(in srgb, var(--inst) 24%, transparent), transparent 38%),
-    radial-gradient(circle at 50% 42%, rgba(255,120,180,0.10), transparent 48%),
-    radial-gradient(circle at 18% 78%, rgba(120,140,255,0.10), transparent 42%),
-    radial-gradient(circle at 82% 72%, rgba(255,80,110,0.08), transparent 44%),
-    radial-gradient(circle at 50% 100%, color-mix(in srgb, var(--space) 8%, transparent), transparent 42%),
-    linear-gradient(180deg, #141020 0%, #080710 55%, var(--bg) 100%);
+  overflow: hidden;
   color: var(--text);
-  font-family: Inter, Avenir Next, Helvetica Neue, Arial, sans-serif;
-  text-align: center;
-  padding: 22px 34px;
-  overflow-x: hidden;
+  font-family: var(--sans);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  background:
+    radial-gradient(ellipse 60% 50% at 50% 45%, color-mix(in srgb, var(--inst) 8%, transparent), transparent 70%),
+    #07060a;
 }
 
-body::before {
-  content: "";
+button { font-family: inherit; }
+
+.mono {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.stage {
   position: fixed;
   inset: 0;
-  pointer-events: none;
+}
+
+.plugin {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--plugin-w);
+  height: var(--plugin-h);
+  transform: translate(-50%, -50%) scale(var(--scale));
+  transform-origin: center;
+
+  display: grid;
+  grid-template-rows: var(--frame) 1fr var(--keys-h);
+  justify-items: center;
+
+  border-radius: 18px;
+  overflow: hidden;
   background:
-    radial-gradient(circle at 50% 35%, transparent 0%, rgba(0,0,0,0.22) 72%, rgba(0,0,0,0.55) 100%);
-  z-index: -1;
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    linear-gradient(180deg, var(--chassis-top), var(--chassis-bottom));
+  background-blend-mode: soft-light, normal;
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.7),
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 40px 120px rgba(0, 0, 0, 0.7);
 }
 
-h1 {
-  font-size: 50px;
-  margin: 0 0 18px;
-  font-weight: 850;
-  text-shadow: 0 0 42px color-mix(in srgb, var(--inst) 45%, transparent);
-}
-
-h2 {
-  margin-top: 0;
-}
-
-.instrumentHeader {
-  display: flex;
-  justify-content: center;
+.topBar {
+  width: var(--column);
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  gap: 24px;
-  margin-bottom: 22px;
 }
 
-.arrowButton {
-  width: 62px;
-  height: 62px;
-  border-radius: 50%;
-  border: 1px solid rgba(255,255,255,0.18);
-  background: rgba(255,255,255,0.08);
-  color: white;
-  font-size: 30px;
-  cursor: pointer;
-  box-shadow: 0 12px 35px rgba(0,0,0,0.32);
+.wordmark {
+  font-family: var(--display);
+  font-size: 26px;
+  color: #f3eee4;
+  white-space: nowrap;
 }
 
-.arrowButton:hover {
-  background: color-mix(in srgb, var(--inst) 35%, rgba(255,255,255,0.08));
-}
-
-.instrumentNameBox {
-  min-width: 320px;
-  padding: 16px 34px;
-  border-radius: 24px;
-  background: rgba(255,255,255,0.08);
-  border: 1px solid color-mix(in srgb, var(--inst) 35%, rgba(255,255,255,0.12));
-  box-shadow:
-    inset 0 1px 0 rgba(255,255,255,0.12),
-    0 0 38px color-mix(in srgb, var(--inst) 20%, transparent);
-}
-
-.smallLabel {
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 2px;
-  color: var(--muted);
-}
-
-.bigInstrumentName {
-  font-size: 31px;
-  font-weight: 850;
+.wordmark em {
+  font-style: italic;
   color: var(--inst);
+  transition: color 0.4s ease;
 }
 
-.mainLayout {
+.instrumentSelector {
   display: flex;
-  justify-content: center;
-  max-width: 1320px;
-  margin: auto;
+  align-items: center;
+  gap: 4px;
 }
 
-.panel {
-  background:
-    radial-gradient(
-      circle at 50% 50%,
-      color-mix(in srgb, var(--inst) 14%, rgba(255,255,255,0.08)) 0%,
-      rgba(255,255,255,0.058) 45%,
-      rgba(255,255,255,0.024) 78%,
-      transparent 100%
-    );
-  border: 1px solid transparent;
-  border-radius: 32px;
-  padding: 26px;
-  backdrop-filter: blur(14px);
-  box-shadow:
-    0 34px 100px rgba(0,0,0,0.34),
-    0 0 85px color-mix(in srgb, var(--inst) 12%, transparent),
-    inset 0 1px 0 rgba(255,255,255,0.06);
+.navArrow {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-faint);
+  cursor: pointer;
+  transition: color 0.15s;
 }
 
-.characterPanel {
-  width: min(1060px, 95vw);
+.navArrow svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
-.moodTitle {
+.navArrow:hover { color: var(--text); }
+
+.segments {
+  display: flex;
+  gap: 2px;
+}
+
+.segment {
   position: relative;
-  display: inline-block;
-  font-size: 28px;
-  font-weight: 900;
-  letter-spacing: 0.5px;
-  color: white;
-  text-shadow:
-    0 0 18px color-mix(in srgb, var(--inst) 45%, transparent),
-    0 0 36px color-mix(in srgb, var(--space) 22%, transparent);
-  cursor: help;
-  margin-bottom: 20px;
+  height: 36px;
+  padding: 0 18px;
+  border: 0;
+  background: transparent;
+  color: var(--text-faint);
+  font-size: 13px;
+  font-weight: var(--label-weight);
+  letter-spacing: 2.4px;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: color 0.2s;
 }
 
-.moodTitle::after {
+.segment:hover { color: var(--text-dim); }
+
+.segment.active { color: var(--text); }
+
+.segment::after {
   content: "";
   position: absolute;
-  left: 12%;
-  right: 12%;
-  bottom: -7px;
-  height: 2px;
-  border-radius: 999px;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    var(--inst),
-    var(--space),
-    transparent
-  );
-  opacity: 0.65;
-  filter: blur(0.4px);
-}
-
-.moodTitle .tooltipText {
-  visibility: hidden;
-  opacity: 0;
-  width: 285px;
-  background: rgba(10,10,15,0.96);
-  color: white;
-  text-align: center;
-  padding: 12px 14px;
-  border-radius: 14px;
-  position: absolute;
-  bottom: 135%;
   left: 50%;
+  bottom: 3px;
+  width: 0;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--inst);
+  box-shadow: 0 0 8px var(--inst);
   transform: translateX(-50%);
-  transition: 0.2s;
-  font-size: 13px;
-  line-height: 1.4;
-  z-index: 20;
-  font-weight: 600;
-  letter-spacing: 0;
+  transition: width 0.25s ease;
 }
 
-.moodTitle:hover .tooltipText {
-  visibility: visible;
-  opacity: 1;
+.segment.active::after { width: 24px; }
+
+.status {
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.statusText {
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.led {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #ff5a5a;
+  box-shadow: 0 0 6px #ff5a5a;
+  transition: background 0.3s, box-shadow 0.3s;
+}
+
+.led.waiting {
+  background: #ffb547;
+  box-shadow: 0 0 6px #ffb547;
+  animation: ledPulse 1.6s ease-in-out infinite;
+}
+
+.led.ready {
+  background: #5dff9b;
+  box-shadow: 0 0 8px #5dff9b;
+}
+
+@keyframes ledPulse {
+  50% { opacity: 0.35; }
+}
+
+.padArea {
+  position: relative;
+  width: var(--column);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
 }
 
 .xyPad {
   position: relative;
-  height: 670px;
-  border-radius: 28px;
-  background:
-    radial-gradient(circle at 20% 80%, color-mix(in srgb, var(--inst) 68%, transparent), transparent 32%),
-    radial-gradient(circle at 78% 24%, color-mix(in srgb, var(--space) 18%, transparent), transparent 36%),
-    linear-gradient(90deg, rgba(100,160,255,0.34), rgba(255,90,90,0.36)),
-    linear-gradient(0deg, rgba(65,35,20,0.60), rgba(235,235,255,0.34));
-  border: 1px solid rgba(255,255,255,0.18);
+  flex: 1;
+  min-width: 0;
+  border-radius: 14px;
   cursor: crosshair;
   overflow: hidden;
   isolation: isolate;
+  background:
+    radial-gradient(circle at 20% 80%, color-mix(in srgb, var(--inst) 62%, transparent), transparent 34%),
+    radial-gradient(circle at 78% 24%, color-mix(in srgb, var(--space) 16%, transparent), transparent 38%),
+    linear-gradient(90deg, rgba(100, 160, 255, 0.30), rgba(255, 90, 90, 0.32)),
+    linear-gradient(0deg, rgba(55, 30, 20, 0.70), rgba(225, 225, 250, 0.28)),
+    #1a1520;
   box-shadow:
-    inset 0 0 55px rgba(0,0,0,0.25),
-    inset 0 0 45px color-mix(in srgb, var(--inst) 9%, transparent);
+    0 0 0 1px rgba(0, 0, 0, 0.7),
+    0 24px 60px rgba(0, 0, 0, 0.45),
+    0 0 90px color-mix(in srgb, var(--inst) 10%, transparent);
 }
+
+.xyPad::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 5;
+  box-shadow:
+    inset 0 0 100px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+}
+
+.xyPad::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 6;
+  opacity: 0;
+  box-shadow:
+    inset 0 0 0 1.5px color-mix(in srgb, var(--inst) 80%, transparent),
+    inset 0 0 36px color-mix(in srgb, var(--inst) 22%, transparent);
+  transition: opacity 0.25s ease;
+}
+
+.xyPad.latched::before { opacity: 1; }
+.xyPad.latched { cursor: none; }
+
+.latchTag {
+  position: absolute;
+  z-index: 7;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, calc(-100% - 20px));
+  padding: 3px 8px;
+  border-radius: 5px;
+  border: 1px solid color-mix(in srgb, var(--inst) 60%, transparent);
+  background: rgba(14, 12, 18, 0.7);
+  color: #fff;
+  font-size: 9px;
+  font-weight: var(--label-weight);
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+
+.latchTag.show { opacity: 1; }
+
+.padGrid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+  background-size: 10% 10%;
+  background-position: -0.5px -0.5px;
+  mask-image: radial-gradient(ellipse at center, #000 30%, transparent 95%);
+}
+
+.axis {
+  position: absolute;
+  z-index: 6;
+  font-size: var(--label-size);
+  font-weight: var(--label-weight);
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.62);
+  pointer-events: none;
+}
+
+.top    { top: 16px; left: 50%; transform: translateX(-50%); }
+.bottom { bottom: 16px; left: 50%; transform: translateX(-50%); }
+.left   { left: 20px; top: 50%; transform: translate(-50%, -50%) rotate(-90deg); }
+.right  { right: 20px; top: 50%; transform: translate(50%, -50%) rotate(90deg); }
+
+.crossLine {
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.crossH { left: 0; right: 0; height: 1px; top: 50%; }
+.crossV { top: 0; bottom: 0; width: 1px; left: 50%; }
 
 .spaceHalo {
   position: absolute;
-  width: 270px;
-  height: 270px;
+  width: 240px;
+  height: 240px;
   left: 50%;
   top: 50%;
   transform: translate(-50%, -50%) perspective(700px) rotateX(58deg);
   pointer-events: none;
-  z-index: 2;
+  z-index: 3;
   border-radius: 50%;
-  overflow: visible;
-  will-change: left, top, transform;
 }
 
 .spaceGlow {
   position: absolute;
-  inset: -60px;
+  inset: -55px;
   border-radius: 50%;
   background: radial-gradient(
-    ellipse,
-    color-mix(in srgb, var(--space) 65%, transparent) 0%,
-    color-mix(in srgb, var(--space) 30%, transparent) 35%,
-    color-mix(in srgb, var(--space) 10%, transparent) 62%,
-    transparent 78%
+    ellipse closest-side,
+    color-mix(in srgb, var(--space) 50%, transparent) 0%,
+    color-mix(in srgb, var(--space) 30%, transparent) 25%,
+    color-mix(in srgb, var(--space) 14%, transparent) 48%,
+    color-mix(in srgb, var(--space) 5%, transparent) 70%,
+    transparent 100%
   );
-  opacity: 0.48;
-  transform: scale(1);
-  filter: blur(10px);
   transition: opacity 0.08s, transform 0.08s;
+}
+
+.spaceWash {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 1400px;
+  height: 1000px;
+  z-index: 1;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(
+    ellipse closest-side,
+    color-mix(in srgb, var(--space) 38%, transparent) 0%,
+    color-mix(in srgb, var(--space) 15%, transparent) 40%,
+    transparent 100%
+  );
+  opacity: 0;
+}
+
+.spaceRipple {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1.5px solid color-mix(in srgb, var(--space) 75%, #fff);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--space) 50%, transparent);
+  opacity: 0;
+  will-change: transform, opacity;
 }
 
 .spaceOuterRing {
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  border: 2px solid rgba(255,255,255,0.18);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  transition: transform 0.08s;
   box-shadow:
-    0 0 20px color-mix(in srgb, var(--space) 35%, transparent),
-    inset 0 8px 18px rgba(255,255,255,0.12),
-    inset 0 -10px 22px rgba(0,0,0,0.45);
+    0 0 18px color-mix(in srgb, var(--space) 28%, transparent),
+    inset 0 8px 18px rgba(255, 255, 255, 0.10),
+    inset 0 -10px 22px rgba(0, 0, 0, 0.40);
 }
 
 .spaceInnerRing {
   position: absolute;
-  inset: 42px;
+  inset: 40px;
   border-radius: 50%;
-  border: 2px solid var(--space);
+  border: 1.5px solid var(--space);
   box-shadow:
-    0 0 24px color-mix(in srgb, var(--space) 80%, transparent),
-    0 0 70px color-mix(in srgb, var(--space) 35%, transparent),
-    inset 0 6px 14px rgba(255,255,255,0.18),
-    inset 0 -8px 18px rgba(0,0,0,0.35);
-  opacity: 0.88;
+    0 0 20px color-mix(in srgb, var(--space) 70%, transparent),
+    0 0 60px color-mix(in srgb, var(--space) 28%, transparent),
+    inset 0 6px 14px rgba(255, 255, 255, 0.16),
+    inset 0 -8px 18px rgba(0, 0, 0, 0.30);
   transition: opacity 0.08s, transform 0.08s;
 }
 
 .xyDot {
   position: absolute;
-  width: 30px;
-  height: 30px;
-  background: white;
-  border-radius: 50%;
+  z-index: 4;
+  width: 18px;
+  height: 18px;
   left: 50%;
   top: 50%;
   transform: translate(-50%, -50%);
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(circle at 35% 30%, #fff, #f1eee8 55%, #cfc9c0);
   box-shadow:
-    0 0 18px white,
-    0 0 48px var(--inst);
-  pointer-events: none;
-  z-index: 3;
+    0 0 0 3px rgba(255, 255, 255, 0.18),
+    0 0 0 4px rgba(0, 0, 0, 0.25),
+    0 2px 6px rgba(0, 0, 0, 0.5),
+    0 0 26px var(--inst);
 }
 
-.axis {
+.pianoRollRow {
+  position: relative;
+  height: var(--frame);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.looperBadge {
   position: absolute;
-  font-size: 15px;
-  font-weight: 750;
-  opacity: 0.86;
-  z-index: 4;
-  user-select: none;
+  left: calc(50% + 86px);
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  padding: 0 12px 0 10px;
+  border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(0, 0, 0, 0.2);
+  font-size: 9.5px;
+  font-weight: var(--label-weight);
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  white-space: nowrap;
   pointer-events: none;
+  transition: opacity 0.2s ease;
 }
 
-.top { top: 18px; left: 50%; transform: translateX(-50%); }
-.bottom { bottom: 18px; left: 50%; transform: translateX(-50%); }
-.left { left: 18px; top: 50%; transform: translateY(-50%); }
-.right { right: 18px; top: 50%; transform: translateY(-50%); }
+.looperBadge.idle { opacity: 0; }
+
+.looperDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ff5a5a;
+  box-shadow: 0 0 6px #ff5a5a;
+}
+
+.looperBadge.armed .looperDot { animation: ledPulse 1s ease-in-out infinite; }
+
+.looperBadge.looping {
+  border-color: color-mix(in srgb, var(--inst) 45%, transparent);
+  color: var(--text);
+}
+
+.looperBadge.looping .looperDot {
+  background: var(--inst);
+  box-shadow: 0 0 6px var(--inst);
+}
+
+.looperBar {
+  display: none;
+  position: relative;
+  width: 44px;
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+
+.looperBadge.looping .looperBar { display: block; }
+
+.quantizeButton {
+  display: none;
+  height: 20px;
+  margin-left: 2px;
+  padding: 0 8px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 9px;
+  font-weight: var(--label-weight);
+  letter-spacing: 1.3px;
+  text-transform: uppercase;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: color 0.15s, border-color 0.15s, background 0.15s;
+}
+
+.looperBadge.looping .quantizeButton { display: block; }
+
+.quantizeButton:hover {
+  color: var(--text);
+  border-color: rgba(255, 255, 255, 0.28);
+}
+
+.quantizeButton.on {
+  color: var(--text);
+  border-color: color-mix(in srgb, var(--inst) 60%, transparent);
+  background: color-mix(in srgb, var(--inst) 14%, transparent);
+}
+
+.looperFill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  background: var(--inst);
+}
+
+#octaveValue {
+  min-width: 2em;
+  text-align: center;
+}
+
+.padRow {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
+.controlsPanel {
+  flex: none;
+  width: 0;
+  margin-right: 0;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    width 0.3s cubic-bezier(0.2, 0.7, 0.3, 1),
+    margin-right 0.3s cubic-bezier(0.2, 0.7, 0.3, 1),
+    opacity 0.2s ease;
+}
+
+.controlsPanel.open {
+  width: 168px;
+  margin-right: 14px;
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.controlsInner {
+  width: 168px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px 16px 16px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0.015));
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.panelHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 2px;
+}
+
+.panelTitle {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 2.2px;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+
+.knobGrid {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-evenly;
+}
+
+.knob {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  cursor: ns-resize;
+  touch-action: none;
+}
+
+.knobDial {
+  position: relative;
+  width: 54px;
+  height: 54px;
+}
+
+.knobRing {
+  position: absolute;
+  inset: 0;
+  transform: rotate(135deg);
+  overflow: visible;
+}
+
+.knobTrack,
+.knobArc {
+  fill: none;
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-dasharray: 131.95 175.93;
+}
+
+.knobTrack { stroke: rgba(255, 255, 255, 0.09); }
+
+.knobArc {
+  stroke: var(--inst);
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--inst) 55%, transparent));
+  transition: stroke 0.4s ease;
+}
+
+.intensityKnob .knobArc {
+  stroke: var(--intensity);
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--intensity) 55%, transparent));
+}
+
+.velocityKnob .knobArc {
+  stroke: #ebe6dc;
+  filter: drop-shadow(0 0 3px rgba(235, 230, 220, 0.45));
+}
+
+.spaceKnob .knobArc {
+  stroke: var(--space);
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--space) 55%, transparent));
+}
+
+.knobBody {
+  position: absolute;
+  inset: 9px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 28%, #3d3a42, #1c1a1f 72%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 -2px 4px rgba(0, 0, 0, 0.5),
+    0 0 0 1px rgba(0, 0, 0, 0.7),
+    0 4px 10px rgba(0, 0, 0, 0.5);
+}
+
+.knobPointer {
+  position: absolute;
+  left: 50%;
+  top: 3px;
+  width: 2px;
+  height: 9px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: #f3eee4;
+  transform-origin: 50% 15px;
+}
+
+.knobLabel {
+  margin-top: 8px;
+  font-size: 11.5px;
+  color: var(--text);
+}
+
+.knobValue {
+  margin-top: 2px;
+  font-size: 10px;
+  color: var(--text-faint);
+  transition: color 0.15s;
+}
+
+.knob:hover .knobValue,
+.knob.dragging .knobValue { color: var(--text); }
+
+.octaveCell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+}
+
+.octaveStepper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 26px;
+}
+
+.octaveValue {
+  min-width: 2em;
+  text-align: center;
+  font-size: 16px;
+  color: var(--text);
+}
+
+.miniButton,
+.randomButton {
+  border: 0;
+  background: transparent;
+  color: var(--text-faint);
+  cursor: pointer;
+  transition: color 0.15s;
+}
+
+.miniButton {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  font-size: 14px;
+  line-height: 18px;
+}
+
+.miniButton:hover,
+.randomButton:hover { color: var(--text); }
+
+.randomButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--inst) 30%, rgba(255, 255, 255, 0.08));
+  border-radius: 8px;
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--inst) 9%, transparent),
+    color-mix(in srgb, var(--inst) 3%, transparent));
+  color: var(--text-dim);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
+  transition: color 0.15s, border-color 0.2s, box-shadow 0.25s, transform 0.08s;
+}
+
+.randomButton:hover {
+  color: var(--text);
+  border-color: color-mix(in srgb, var(--inst) 55%, transparent);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--inst) 22%, transparent);
+}
+
+.randomButton:active { transform: translateY(1px); }
+
+.randomButton svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: var(--inst);
+  stroke-width: 1.4;
+  transition: stroke 0.4s ease;
+}
+
+.randomButton svg circle {
+  fill: var(--inst);
+  stroke: none;
+}
 
 .keyboardDock {
   position: relative;
-  width: 86vw;
-  max-width: 1080px;
-  min-width: 760px;
-  height: 126px;
-  margin: 22px auto 0;
-  padding: 18px 58px 14px;
-  border-radius: 32px;
-  border: 1px solid transparent;
+  width: var(--column);
+  transition: opacity 0.25s ease;
+}
 
-  background:
-    radial-gradient(
-      circle at 50% 50%,
-      color-mix(in srgb, var(--inst) 10%, rgba(235,235,242,0.44)) 0%,
-      rgba(220,220,230,0.36) 45%,
-      rgba(190,190,205,0.22) 78%,
-      transparent 100%
-    );
+.plugin {
+  transition: grid-template-rows 0.35s cubic-bezier(0.2, 0.7, 0.3, 1);
+}
 
-  backdrop-filter: blur(10px);
+.plugin.keysHidden {
+  grid-template-rows: var(--frame) 1fr 0px;
+}
 
-  box-shadow:
-    0 18px 48px rgba(0,0,0,0.18),
-    0 0 36px color-mix(in srgb, var(--inst) 8%, transparent),
-    inset 0 1px 0 rgba(255,255,255,0.16);
+.plugin.keysHidden .keyboardDock {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.plugin.keysHidden .keyboardDock { overflow: hidden; }
+
+.rangeRail {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 0;
+  z-index: 6;
+  pointer-events: none;
+}
+
+.rangeIndicator {
+  position: absolute;
+  top: 0;
+  height: 3px;
+  border-radius: 1px;
+  background: color-mix(in srgb, var(--inst) 60%, transparent);
+  transition: left 0.35s ease, width 0.35s ease, background 0.4s ease;
+}
+
+.rangeLabel {
+  position: absolute;
+  right: 0;
+  bottom: 6px;
+  font-size: 9px;
+  color: var(--text-faint);
+  white-space: nowrap;
 }
 
 .pianoKeyboard {
   position: relative;
-  height: 92px;
+  height: var(--keys-h);
   width: 100%;
+  border-radius: 3px 3px 0 0;
+  overflow: hidden;
+  background: #8e9196;
+  box-shadow: 0 -1px 0 rgba(0, 0, 0, 0.6);
+}
+
+.pianoKeyboard::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 3px;
+  z-index: 5;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0));
 }
 
 .pianoKey {
   position: absolute;
   top: 0;
-  user-select: none;
-  transition: 0.08s;
+  cursor: pointer;
 }
 
 .whiteKey {
-  height: 92px;
-  background: linear-gradient(180deg, #ffffff, #ece9f7);
-  border: 1px solid rgba(80,80,90,0.32);
-  border-radius: 0 0 6px 6px;
+  height: 100%;
   z-index: 1;
-  box-shadow: inset 0 -6px 10px rgba(120,80,180,0.08);
+  border-right: 1px solid #9a9da2;
+  border-radius: 0 0 2px 2px;
+  background: linear-gradient(180deg,
+    #8f9297 0%,
+    #bfc1c5 15%,
+    #e6e7e9 35%,
+    #f7f7f7 55%,
+    #f5f5f5 84%,
+    #e2e3e5 92%,
+    #f0f0f1 100%);
+  transition: background 0.08s;
 }
 
 .blackKey {
-  height: 54px;
-  background: linear-gradient(180deg, #38303d, #17131c);
-  border-radius: 0 0 5px 5px;
+  height: 66%;
   z-index: 3;
-  box-shadow: 0 6px 12px rgba(0,0,0,0.45);
+  border-radius: 0 0 2px 2px;
+  background: linear-gradient(90deg,
+    #3a3c40 0%,
+    #222326 18%,
+    #1c1d20 50%,
+    #222326 82%,
+    #3a3c40 100%);
+  box-shadow:
+    inset 0 -5px 0 #4a4c51,
+    inset 0 -6px 0 #2a2b2e,
+    0 2px 3px rgba(0, 0, 0, 0.45);
+  transition: background 0.08s;
 }
 
-.pianoKey.currentOctave {
-  box-shadow:
-    inset 0 0 0 2px color-mix(in srgb, var(--inst) 55%, transparent),
-    inset 0 -6px 12px color-mix(in srgb, var(--inst) 20%, transparent);
+.whiteKey.currentOctave {
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--inst) 10%, #9c9fa4) 0%,
+    color-mix(in srgb, var(--inst) 12%, #c9cbce) 12%,
+    color-mix(in srgb, var(--inst) 14%, #eceded) 30%,
+    color-mix(in srgb, var(--inst) 14%, #f7f7f7) 50%,
+    color-mix(in srgb, var(--inst) 14%, #f5f5f5) 84%,
+    color-mix(in srgb, var(--inst) 14%, #e2e3e5) 92%,
+    color-mix(in srgb, var(--inst) 14%, #f0f0f1) 100%);
 }
 
 .blackKey.currentOctave {
+  background: linear-gradient(90deg,
+    color-mix(in srgb, var(--inst) 18%, #3a3c40) 0%,
+    color-mix(in srgb, var(--inst) 14%, #222326) 18%,
+    color-mix(in srgb, var(--inst) 14%, #1c1d20) 50%,
+    color-mix(in srgb, var(--inst) 14%, #222326) 82%,
+    color-mix(in srgb, var(--inst) 18%, #3a3c40) 100%);
+}
+
+.whiteKey.active {
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--inst) 45%, #9c9fa4) 0%,
+    color-mix(in srgb, var(--inst) 60%, #fff) 30%,
+    color-mix(in srgb, var(--inst) 70%, #fff) 100%);
+}
+
+.blackKey.active {
+  background: color-mix(in srgb, var(--inst) 65%, #1c1d20);
   box-shadow:
-    0 6px 12px rgba(0,0,0,0.45),
-    0 0 12px color-mix(in srgb, var(--inst) 45%, transparent);
+    inset 0 -5px 0 color-mix(in srgb, var(--inst) 50%, #4a4c51),
+    0 0 10px color-mix(in srgb, var(--inst) 55%, transparent);
 }
 
-.pianoKey.active {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--inst) 45%, white), var(--inst));
-  box-shadow: 0 0 18px var(--inst);
-}
-
-.octaveBadge {
+.keyLabel {
   position: absolute;
-  top: 10px;
-  left: 16px;
-  font-size: 13px;
-  font-weight: 850;
-  color: var(--inst);
-  background: rgba(255,255,255,0.75);
-  padding: 3px 7px;
-  border-radius: 7px;
+  bottom: 6px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-family: var(--mono);
+  font-size: 8px;
+  color: rgba(0, 0, 0, 0.32);
+  pointer-events: none;
 }
 
-.rightBadge {
-  left: auto;
-  right: 16px;
+.topRight {
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: 18px;
 }
+
+.pillButton {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  padding: 0 12px 0 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-dim);
+  font-size: var(--label-size);
+  font-weight: var(--label-weight);
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s, background 0.15s;
+}
+
+.pillButton:hover {
+  color: var(--text);
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+.pillButton[aria-expanded="true"] {
+  color: var(--text-dim);
+  border-color: color-mix(in srgb, var(--inst) 45%, transparent);
+  background: color-mix(in srgb, var(--inst) 8%, transparent);
+}
+
+.pillButton svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+.editorToggle svg circle {
+  fill: var(--chassis-top);
+}
+
+.controlsToggle {
+  position: absolute;
+  left: calc(var(--frame) / -2);
+  top: calc((100% - var(--frame)) / 2);
+  z-index: 30;
+  transform: translate(-50%, -50%) rotate(-90deg);
+}
+
+.controlsToggle svg circle {
+  fill: var(--chassis-top);
+}
+
+.hoodStack {
+  position: absolute;
+  left: calc(100% + var(--frame) / 2);
+  top: calc((100% - var(--frame)) / 2);
+  z-index: 30;
+  transform: translate(-50%, -50%) rotate(90deg);
+}
+
+.resetPill {
+  position: absolute;
+  left: calc(100% + 12px);
+  top: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+
+.hoodStack.editorOpen .resetPill {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.closeButton svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+.editorSheet {
+  position: absolute;
+  inset: 0 0 var(--frame);
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 20px 22px 20px;
+  border-radius: 14px;
+  background:
+    linear-gradient(180deg, rgba(30, 27, 35, 0.97), rgba(20, 18, 24, 0.98));
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.7),
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 24px 60px rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(12px);
+
+  opacity: 0;
+  transform: translateY(14px);
+  pointer-events: none;
+  transition: opacity 0.22s ease, transform 0.28s cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+
+.editorSheet.open {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+
+.closeButton {
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-faint);
+  cursor: pointer;
+  transition: color 0.15s, background 0.15s;
+}
+
+.closeButton:hover {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.paramGrid {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  container-type: inline-size;
+
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+}
+
+.paramRow { margin: auto 0; }
+
+.paramRow {
+  --cell: calc((100cqw - 62px) / 16);
+  flex: none;
+  display: flex;
+  gap: 14px;
+}
+
+.paramRow.alignEnd { justify-content: flex-end; }
+
+.paramCard {
+  display: flex;
+  padding: 12px 12px 14px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.025);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+}
+
+.paramSection {
+  position: relative;
+}
+
+.paramSection::before {
+  content: "";
+  position: absolute;
+  left: var(--line-x, 0px);
+  top: 0;
+  bottom: 0;
+  width: var(--line-w, 1.5px);
+  background: rgba(255, 255, 255, 0.13);
+}
+
+.paramGroupTitle {
+  margin: 0 2px 12px 12px;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 2.2px;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+
+.cardKnobs {
+  display: grid;
+  grid-template-columns: repeat(var(--n), var(--cell));
+}
+
+.miniKnob .knobTrack,
+.miniKnob .knobArc { stroke-width: 4.5; }
+
+.miniKnob .knobArc { filter: none; }
+
+.paramSection .knobArc { stroke: var(--group, var(--inst)); }
+
+.paramSection .paramGroupTitle {
+  color: color-mix(in srgb, var(--group, #fff) 70%, var(--text-dim));
+}
+
+.defaultTick { fill: rgba(255, 255, 255, 0.45); }
+
+.miniKnob .knobLabel {
+  max-width: 100%;
+  margin-top: 6px;
+  font-size: 10px;
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--text-dim);
+}
+
+.miniKnob .knobValue { margin-top: 0; }
+
+.miniKnob:hover .knobLabel,
+.miniKnob.dragging .knobLabel { color: var(--text); }
+
+.miniKnob.edited .knobValue { color: var(--group, var(--inst)); }
+
+body.narrow .paramRow {
+  --cell: calc((100cqw - 24px) / 8);
+}
+
+body.narrow .wordmark { font-size: 22px; }
+body.narrow .segment { padding: 0 10px; letter-spacing: 1.6px; font-size: 12px; }
+body.narrow .statusText { display: none; }

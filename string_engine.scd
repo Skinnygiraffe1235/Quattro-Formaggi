@@ -14,14 +14,18 @@ s.waitForBoot({
         bodyFreq = 2000, bodyRq = 0.35, bodyAmp = 0.6, bodyTilt = 0,
         vibSpeed = 5, vibDepth = 0.01, vibRand = 0.3, vibOnset = 0.25,
         bowNoise = 0.035, bowAttack = 0.045, bowNoiseFreq = 3200,
-        bowBodyMix = 0.6, satDrive = 0.02, oscSpread = 0.15, pan = 0|
+        bowBodyMix = 0.6, satDrive = 0.02, oscSpread = 0.15, pan = 0,
+        masterVol = 1|
 
-        var vel, pressure, env, signal, signalL, signalR, outGain;
+        var drive, satBias, vel, pressure, env, signal, signalL, signalR, outGain;
         var vibDepthEnv, vibLFO, drift, micropitch, freqMod;
         var core1, core2, sine, sub, coreMono, coreDiff;
         var noise, noise1, noise2, attackNoise, attackEnv, noiseDirect, noiseThruBody;
         var lpfFinal, hpfVel, body1, body2, body3, bodyMix;
         var bodyTiltHi, bodyTiltLo, ampInstab, spread, stereo;
+        var held;
+
+        held = gate.max(Line.kr(1, 0, 0.05) > 0);
 
         vel = velocity.clip(0.01, 1);
         pressure = vel.linlin(0, 1, 0.60, 1.25);
@@ -44,7 +48,7 @@ s.waitForBoot({
             freqMod,
             bowVel * vel.linlin(0, 1, 0.78, 1.12),
             bowForce * pressure,
-            gate,
+            held,
             bowPos,
             release,
             dwgC1,
@@ -57,7 +61,7 @@ s.waitForBoot({
             freqMod * (1 + detune),
             bowVel * 0.86,
             bowForce * pressure * 0.75,
-            gate,
+            held,
             bowPos * 1.12,
             release,
             dwgC1,
@@ -77,17 +81,18 @@ s.waitForBoot({
 
         noise = ((noise1 * 0.42) + (noise2 * 0.58))
         * bowNoise
+        * 17
         * pressure
         * LFNoise2.kr(2.0).range(0.75, 1.15);
 
         attackEnv = EnvGen.kr(Env.perc(0.010, 0.18));
         attackNoise = BPF.ar(WhiteNoise.ar(1), (bowNoiseFreq * 0.8) + (freq * 0.35), 0.40);
-        attackNoise = attackNoise * bowAttack * vel * attackEnv;
+        attackNoise = attackNoise * bowAttack * 22 * vel * attackEnv;
 
         noiseDirect = (noise + attackNoise) * (1 - bowBodyMix);
         noiseThruBody = (noise + attackNoise) * bowBodyMix;
 
-        signal = coreMono + noiseDirect;
+        signal = coreMono;
 
         hpfVel = hpf * vel.linlin(0, 1, 1.10, 0.70);
         signal = HPF.ar(signal, hpfVel);
@@ -97,6 +102,8 @@ s.waitForBoot({
         lpfFinal = lpfFinal.clip(80, 16000);
 
         signal = LPF.ar(signal, lpfFinal);
+
+        signal = signal + noiseDirect;
 
         bodyTiltHi = bodyTilt.linlin(-1, 1, 0.30, 1.50);
         bodyTiltLo = bodyTilt.linlin(-1, 1, 1.50, 0.30);
@@ -118,14 +125,17 @@ s.waitForBoot({
                 sustain,
                 release * vel.linlin(0, 1, 1.00, 0.30)
             ),
-            gate,
+            held,
             doneAction: 2
         );
 
         signal = signal * env;
-        signal = (signal * (1 + (satDrive * vel * 0.8))).tanh;
+        drive = (0.6 * exp(satDrive * 18.2 * vel.linlin(0, 1, 0.7, 1.3))).min(80);
+        satBias = satDrive * 1.4;
+        signal = ((signal * 0.35 * drive) + satBias).tanh - satBias.tanh;
+        signal = signal / (0.75 * drive).tanh * (drive * 0.6).pow(-0.2);
 
-        outGain = amp * vel.linlin(0, 1, 0.4, 0.90);
+        outGain = amp * vel.linlin(0, 1, 0.4, 0.90) * masterVol.lag(0.05);
         signal = LeakDC.ar(signal) * outGain;
         signal = LPF.ar(signal, 12000);
         signal = Limiter.ar(signal, 0.95);
@@ -140,9 +150,8 @@ s.waitForBoot({
         Out.ar(reverbBus, stereo * 0.35);
     }).add;
 
-
     SynthDef(\masterReverb, {
-        |inBus = 0, out = 0, mix = 0.35, room = 0.92, damp = 0.35|
+        |inBus = 0, out = 0, mix = 0.35, room = 0.92, damp = 0.35, masterVol = 1|
 
         var input, wet;
 
@@ -156,12 +165,13 @@ s.waitForBoot({
             damp
         );
 
-        Out.ar(out, wet);
+        Out.ar(out, wet * masterVol.lag(0.05));
     }).add;
-
 
     s.sync;
 
+    s.freeAll;
+    s.sync;
 
     ~reverbBus = Bus.audio(s, 2);
 
@@ -174,7 +184,6 @@ s.waitForBoot({
             \damp, 0.35
         ]
     );
-
 
     ~stringPresets = (
         violin1: (
@@ -242,49 +251,63 @@ s.waitForBoot({
         )
     );
 
-
     ~webNotes = Dictionary.new;
-    ~midiNotes = Dictionary.new;
-
-    ~instrumentOrder = [\violin1, \violin2, \viola, \cello];
-    ~midiInstrument = \violin1;
 
     ~webControls = (
         amp: 0.15,
         velocity: 0.8,
 
-        bowForce: 1.0,
-        bowVel: 0.7,
-        vibDepth: 0.01,
-        lpf: 4500,
+        bowForce: 0.775,
+        bowVel: 0.76,
+        vibDepth: 0.009,
+        lpf: 4030,
 
-        bowNoise: 0.04,
-        bowNoiseFreq: 3200,
-        satDrive: 0.02,
-        oscSpread: 0.12,
+        bowNoise: 0.0525,
+        bowNoiseFreq: 2537,
+        satDrive: 0.023,
+        oscSpread: 0.0912,
 
         reverbMix: 0.35,
         reverbRoom: 0.92,
-        reverbDamp: 0.35
+        reverbDamp: 0.35,
+
+        masterVol: 1
     );
 
+    ~webNeutral = (
+        bowForce: 0.775,
+        bowVel: 0.76,
+        vibDepth: 0.009,
+        lpf: 4030,
+        bowNoise: 0.0525,
+        bowNoiseFreq: 2537,
+        satDrive: 0.023,
+        oscSpread: 0.0912
+    );
 
-    ~makeStringSynth = { |note, velocity, amp, instrument, noteKey, dict|
-        var freq, synth, preset, args;
+    ~relativeParams = ~webNeutral.keys;
+
+    ~scaledParam = { |instrument, name|
+        ~stringPresets[instrument][name]
+        * (~webControls[name] / ~webNeutral[name]);
+    };
+
+    ~makeStringSynth = { |note, velocity, amp, instrument, noteKey|
+        var freq, synth, preset, args, old;
+
+        old = ~webNotes[noteKey];
+        if(old.notNil) {
+            old[\synth].set(\gate, 0);
+            ~webNotes.removeAt(noteKey);
+        };
 
         freq = note.midicps;
 
         preset = ~stringPresets[instrument].copy;
 
-        preset[\bowForce] = ~webControls[\bowForce];
-        preset[\bowVel] = ~webControls[\bowVel];
-        preset[\vibDepth] = ~webControls[\vibDepth];
-        preset[\lpf] = ~webControls[\lpf];
-
-        preset[\bowNoise] = ~webControls[\bowNoise];
-        preset[\bowNoiseFreq] = ~webControls[\bowNoiseFreq];
-        preset[\satDrive] = ~webControls[\satDrive];
-        preset[\oscSpread] = ~webControls[\oscSpread];
+        ~relativeParams.do { |name|
+            preset[name] = ~scaledParam.value(instrument, name);
+        };
 
         args = [];
 
@@ -296,54 +319,15 @@ s.waitForBoot({
             \freq, freq,
             \amp, amp,
             \velocity, velocity,
-            \reverbBus, ~reverbBus
+            \reverbBus, ~reverbBus,
+            \masterVol, ~webControls[\masterVol]
         ];
 
         synth = Synth(\stringQuartetVoice, args);
-        dict[noteKey] = synth;
+        ~webNotes[noteKey] = (synth: synth, instrument: instrument);
 
         synth;
     };
-
-
-    MIDIClient.init;
-    MIDIIn.connectAll;
-
-    MIDIFunc.noteOn({ |vel, note, chan, src|
-        var velocity, amp, instrument, noteKey, oldSynth;
-
-        velocity = (vel / 127).clip(0.01, 1);
-        amp = 0.10 + (velocity * 0.18);
-        instrument = ~midiInstrument;
-
-        noteKey = "midi_" ++ note.asString;
-
-        oldSynth = ~midiNotes[noteKey];
-        if(oldSynth.notNil) {
-            oldSynth.set(\gate, 0);
-            ~midiNotes.removeAt(noteKey);
-        };
-
-        ~makeStringSynth.value(note, velocity, amp, instrument, noteKey, ~midiNotes);
-
-        ("MIDI NOTE STARTED: " ++ noteKey ++ " | " ++ instrument ++ " | velocity: " ++ velocity).postln;
-
-    });
-
-    MIDIFunc.noteOff({ |vel, note, chan, src|
-        var noteKey, synth;
-
-        noteKey = "midi_" ++ note.asString;
-        synth = ~midiNotes[noteKey];
-
-        if(synth.notNil) {
-            synth.set(\gate, 0);
-            ~midiNotes.removeAt(noteKey);
-            ("MIDI NOTE STOPPED: " ++ noteKey).postln;
-        };
-
-    });
-
 
     OSCdef(\control, { |msg|
         var name, value;
@@ -351,37 +335,55 @@ s.waitForBoot({
         name = msg[1].asSymbol;
         value = msg[2];
 
-        if(name == \midiInstrument) {
-            ~midiInstrument = ~instrumentOrder[value.asInteger.clip(0, 3)];
-            ("MIDI INSTRUMENT SET TO: " ++ ~midiInstrument).postln;
-        } {
-            ~webControls[name] = value;
+        ~webControls[name] = value;
 
-            if(name == \reverbMix) {
-                ~reverbSynth.set(\mix, value);
-            } {
-                if(name == \reverbRoom) {
-                    ~reverbSynth.set(\room, value);
-                } {
-                    if(name == \reverbDamp) {
-                        ~reverbSynth.set(\damp, value);
-                    } {
-                        ~webNotes.keysValuesDo { |key, synth|
-                            synth.set(name, value);
-                        };
-
-                        ~midiNotes.keysValuesDo { |key, synth|
-                            synth.set(name, value);
-                        };
-                    };
-                };
+        case
+        { name == \reverbMix } { ~reverbSynth.set(\mix, value) }
+        { name == \reverbRoom } { ~reverbSynth.set(\room, value) }
+        { name == \reverbDamp } { ~reverbSynth.set(\damp, value) }
+        { name == \masterVol } {
+            ~reverbSynth.set(\masterVol, value);
+            ~webNotes.do { |voice| voice[\synth].set(\masterVol, value) };
+        }
+        { ~relativeParams.includes(name) } {
+            ~webNotes.do { |voice|
+                voice[\synth].set(name, ~scaledParam.value(voice[\instrument], name));
             };
-
-            ("CONTROL RECEIVED: " ++ name ++ " = " ++ value ++ " | active web notes: " ++ ~webNotes.size ++ " | active midi notes: " ++ ~midiNotes.size).postln;
+        }
+        {
+            ~webNotes.do { |voice|
+                voice[\synth].set(name, value);
+            };
         };
 
     }, '/control');
 
+    OSCdef(\preset, { |msg|
+        var instrument, name, value, preset;
+
+        instrument = msg[1].asSymbol;
+        name = msg[2].asSymbol;
+        value = msg[3];
+        preset = ~stringPresets[instrument];
+
+        if(preset.notNil and: { preset[name].notNil }) {
+            preset[name] = value;
+
+            ~webNotes.do { |voice|
+                if(voice[\instrument] == instrument) {
+                    voice[\synth].set(
+                        name,
+                        if(~relativeParams.includes(name)) {
+                            ~scaledParam.value(instrument, name)
+                        } {
+                            value
+                        }
+                    );
+                };
+            };
+        };
+
+    }, '/preset');
 
     OSCdef(\playNote, { |msg|
         var note, velocity, amp, instrument, noteKey;
@@ -393,41 +395,38 @@ s.waitForBoot({
 
         noteKey = instrument.asString ++ "_" ++ note.asString;
 
-        ~makeStringSynth.value(note, velocity, amp, instrument, noteKey, ~webNotes);
-
-        ("NOTE STARTED: " ++ noteKey ++ " | active notes: " ++ ~webNotes.size).postln;
+        ~makeStringSynth.value(note, velocity, amp, instrument, noteKey);
 
     }, '/playNote');
 
-
     OSCdef(\stopNote, { |msg|
-        var note, instrument, noteKey, synth;
+        var note, instrument, noteKey, voice;
 
         note = msg[1];
         instrument = msg[2].asSymbol;
 
         noteKey = instrument.asString ++ "_" ++ note.asString;
 
-        synth = ~webNotes[noteKey];
+        voice = ~webNotes[noteKey];
 
-        if(synth.notNil) {
-            synth.set(\gate, 0);
+        if(voice.notNil) {
+            voice[\synth].set(\gate, 0);
             ~webNotes.removeAt(noteKey);
-            ("NOTE STOPPED: " ++ noteKey ++ " | active notes: " ++ ~webNotes.size).postln;
-        } {
-            ("NOTE NOT FOUND: " ++ noteKey).postln;
         };
 
     }, '/stopNote');
 
-
     CmdPeriod.doOnce({
         ~webNotes.clear;
-        ~midiNotes.clear;
-        "Stopped all web and MIDI notes.".postln;
+        "Stopped all notes.".postln;
     });
 
+    OSCdef(\ping, {
+        NetAddr("127.0.0.1", 57121).sendMsg("/engineReady");
+    }, '/ping');
 
-    "String quartet engine loaded and ready with MIDI support.".postln;
+    NetAddr("127.0.0.1", 57121).sendMsg("/engineReady");
+
+    "Quattro Formaggi engine ready.".postln;
 });
 )

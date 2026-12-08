@@ -1,62 +1,208 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Quattro Formaggi</title>
   <link rel="stylesheet" href="style.css">
 </head>
 
-<body data-instrument="violin1">
+<body data-instrument="cello">
 
-  <h1>Quattro Formaggi</h1>
+  <div class="stage">
+    <div id="plugin" class="plugin">
 
-  <div class="instrumentHeader">
-    <button class="arrowButton" onclick="previousInstrument()">←</button>
+      <header class="topBar">
+        <span class="wordmark">Quattro <em>Formaggi</em></span>
 
-    <div class="instrumentNameBox">
-      <div class="smallLabel">Selected Instrument</div>
-      <div id="currentInstrument" class="bigInstrumentName">Violin 1</div>
-    </div>
+        <nav class="instrumentSelector" aria-label="Instrument">
+          <button class="navArrow" onclick="previousInstrument()" aria-label="Previous instrument">
+            <svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg>
+          </button>
+          <div id="instrumentSegments" class="segments"></div>
+          <button class="navArrow" onclick="nextInstrument()" aria-label="Next instrument">
+            <svg viewBox="0 0 16 16"><path d="m6 3 5 5-5 5"/></svg>
+          </button>
+        </nav>
 
-    <button class="arrowButton" onclick="nextInstrument()">→</button>
-  </div>
+        <div class="topRight">
+          <div class="status">
+            <span id="engineText" class="statusText">Connecting</span>
+            <span id="engineLed" class="led"></span>
+          </div>
+        </div>
+      </header>
 
-  <div class="mainLayout">
+      <main class="padArea">
 
-    <div class="panel characterPanel">
+        <div class="padRow">
 
-      <h2 class="moodTitle">
-        Mood Pad
-        <span class="tooltipText">
-          Drag to shape the tone. Scroll on the pad to change space. Double click the pad to randomize.
-        </span>
-      </h2>
+          <aside id="controlsPanel" class="controlsPanel" aria-hidden="true">
+            <div class="controlsInner">
+            <div class="panelHeader">
+              <span class="panelTitle">Controls</span>
+              <button class="closeButton" onclick="closeControls()" title="Close" aria-label="Close controls">
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>
+              </button>
+            </div>
 
-      <div id="xyPad" class="xyPad">
-        <div class="axis top">Bright</div>
-        <div class="axis bottom">Dark</div>
-        <div class="axis left">Soft</div>
-        <div class="axis right">Aggressive</div>
+            <div class="knobGrid">
+              <div id="brightKnob" class="knob" title="Drag up/down or scroll · Shift for fine · Double-click to reset">
+                <div class="knobDial">
+                  <svg class="knobRing" viewBox="0 0 64 64" aria-hidden="true">
+                    <circle class="knobTrack" cx="32" cy="32" r="28"/>
+                    <circle id="brightArc" class="knobArc" cx="32" cy="32" r="28"/>
+                  </svg>
+                  <div class="knobBody"><div id="brightPointer" class="knobPointer"></div></div>
+                </div>
+                <div class="knobLabel">Brightness</div>
+                <div id="brightValue" class="knobValue mono">50</div>
+              </div>
+              <div id="aggrKnob" class="knob intensityKnob" title="Drag up/down or scroll · Shift for fine · Double-click to reset">
+                <div class="knobDial">
+                  <svg class="knobRing" viewBox="0 0 64 64" aria-hidden="true">
+                    <circle class="knobTrack" cx="32" cy="32" r="28"/>
+                    <circle id="aggrArc" class="knobArc" cx="32" cy="32" r="28"/>
+                  </svg>
+                  <div class="knobBody"><div id="aggrPointer" class="knobPointer"></div></div>
+                </div>
+                <div class="knobLabel">Intensity</div>
+                <div id="aggrValue" class="knobValue mono">50</div>
+              </div>
+              <div id="spaceKnob" class="knob spaceKnob" title="Drag up/down or scroll · Shift for fine · Double-click to reset">
+                <div class="knobDial">
+                  <svg class="knobRing" viewBox="0 0 64 64" aria-hidden="true">
+                    <circle class="knobTrack" cx="32" cy="32" r="28"/>
+                    <circle id="spaceArc" class="knobArc" cx="32" cy="32" r="28"/>
+                  </svg>
+                  <div class="knobBody"><div id="spacePointer" class="knobPointer"></div></div>
+                </div>
+                <div class="knobLabel">Space</div>
+                <div id="spaceValue" class="knobValue mono">35</div>
+              </div>
+              <div id="velKnob" class="knob velocityKnob" title="How hard computer-keyboard and mouse notes play">
+                <div class="knobDial">
+                  <svg class="knobRing" viewBox="0 0 64 64" aria-hidden="true">
+                    <circle class="knobTrack" cx="32" cy="32" r="28"/>
+                    <circle id="velArc" class="knobArc" cx="32" cy="32" r="28"/>
+                  </svg>
+                  <div class="knobBody"><div id="velPointer" class="knobPointer"></div></div>
+                </div>
+                <div class="knobLabel">Velocity</div>
+                <div id="velValue" class="knobValue mono">100</div>
+              </div>
+              <div class="octaveCell">
+                <div class="octaveStepper">
+                  <button class="miniButton" onclick="shiftOctave(-1)" aria-label="Octave down (Z)" title="Octave down (Z)">−</button>
+                  <span id="octaveValue" class="octaveValue mono">C4</span>
+                  <button class="miniButton" onclick="shiftOctave(1)" aria-label="Octave up (X)" title="Octave up (X)">+</button>
+                </div>
+                <div class="knobLabel">Octave</div>
+              </div>
+            </div>
 
-        <div id="spaceHalo" class="spaceHalo">
-          <div class="spaceGlow"></div>
-          <div class="spaceOuterRing"></div>
-          <div id="spaceInnerRing" class="spaceInnerRing"></div>
+            <button class="randomButton" onclick="randomizePatch()" title="Randomize (Space)">
+              <svg viewBox="0 0 20 20" aria-hidden="true">
+                <rect x="3" y="3" width="14" height="14" rx="3.5"/>
+                <circle cx="7" cy="7" r="1.2"/><circle cx="13" cy="13" r="1.2"/><circle cx="10" cy="10" r="1.2"/>
+              </svg>
+              <span>Randomize</span>
+            </button>
+            </div>
+          </aside>
+
+          <div id="xyPad" class="xyPad" title="Drag to shape · Right-click to latch · Scroll for space · Double-click to randomize">
+          <div class="padGrid"></div>
+
+          <div class="axis top">Bright</div>
+          <div class="axis bottom">Dark</div>
+          <div class="axis left">Soft</div>
+          <div class="axis right">Aggressive</div>
+
+          <div id="crossH" class="crossLine crossH"></div>
+          <div id="crossV" class="crossLine crossV"></div>
+
+          <div id="spaceWash" class="spaceWash"></div>
+
+          <div id="spaceHalo" class="spaceHalo">
+            <div class="spaceGlow"></div>
+            <div class="spaceRipple"></div>
+            <div class="spaceRipple"></div>
+            <div class="spaceRipple"></div>
+            <div class="spaceRipple"></div>
+            <div class="spaceRipple"></div>
+            <div class="spaceRipple"></div>
+            <div id="spaceOuterRing" class="spaceOuterRing"></div>
+            <div id="spaceInnerRing" class="spaceInnerRing"></div>
+          </div>
+
+          <div id="xyDot" class="xyDot"></div>
+          <div id="latchTag" class="latchTag">Latched</div>
         </div>
 
-        <div id="xyDot" class="xyDot"></div>
-      </div>
+        </div>
+
+        <button id="controlsToggle" class="pillButton controlsToggle" onclick="toggleControls()" title="Controls" aria-expanded="false">
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M3 2v12M8 2v12M13 2v12"/>
+            <circle cx="3" cy="10" r="1.6"/><circle cx="8" cy="5" r="1.6"/><circle cx="13" cy="9" r="1.6"/>
+          </svg>
+          <span>Controls</span>
+        </button>
+
+        <div id="hoodStack" class="hoodStack">
+          <button id="editorToggle" class="pillButton editorToggle" onclick="toggleEditor()" title="Every parameter (Tab)" aria-expanded="false">
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M2 4h7M13 4h1M2 12h1M7 12h7M2 8h3M9 8h5"/>
+              <circle cx="11" cy="4" r="1.6"/><circle cx="5" cy="12" r="1.6"/><circle cx="7" cy="8" r="1.6"/>
+            </svg>
+            <span>Under the hood</span>
+          </button>
+
+          <button id="resetButton" class="pillButton resetPill" onclick="resetCurrentInstrument()" title="Put every parameter of this instrument back to its default" tabindex="-1">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8a4.5 4.5 0 1 0 1.4-3.3M3.5 2.5v2.6h2.6"/></svg>
+            <span>Reset</span>
+          </button>
+        </div>
+
+        <div class="pianoRollRow">
+          <button id="keysToggle" class="pillButton keysToggle" onclick="toggleKeys()" title="Show / hide the piano roll" aria-expanded="true">
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <rect x="1.5" y="3" width="13" height="10" rx="1.5"/>
+              <path d="M5.5 3v10M10.5 3v10"/>
+              <path d="M4.2 3v5M7 3v5M9.2 3v5M12 3v5" stroke-width="2.2"/>
+            </svg>
+            <span>Piano roll</span>
+          </button>
+
+          <div id="looperBadge" class="looperBadge idle" aria-live="polite">
+            <span class="looperDot"></span>
+            <span id="looperText" class="looperText"></span>
+            <span class="looperBar"><span id="looperFill" class="looperFill"></span></span>
+            <button id="quantizeButton" class="quantizeButton" type="button">Quantize</button>
+          </div>
+        </div>
+
+        <section id="editorSheet" class="editorSheet" aria-hidden="true">
+          <div id="paramGrid" class="paramGrid"></div>
+        </section>
+
+      </main>
+
+      <footer class="keyboardDock">
+        <div class="rangeRail">
+          <div id="rangeIndicator" class="rangeIndicator">
+            <span id="rangeLabel" class="rangeLabel mono">G3 – A7</span>
+          </div>
+        </div>
+        <div id="pianoKeyboard" class="pianoKeyboard"></div>
+      </footer>
 
     </div>
-
-  </div>
-
-  <div class="keyboardDock">
-    <div class="octaveBadge">C1</div>
-    <div class="octaveBadge rightBadge">C7</div>
-    <div id="pianoKeyboard" class="pianoKeyboard"></div>
   </div>
 
   <script src="/socket.io/socket.io.js"></script>
+  <script src="params.js"></script>
   <script src="script.js"></script>
 
 </body>

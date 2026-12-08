@@ -1,0 +1,12 @@
+HOW TO RUN QUATTRO FORMAGGI
+
+1. In Terminal, go to the project folder:   cd ~/Desktop/Quattro-Formaggi
+2. First time only:                         npm install
+3. Start the server:                        node server.js
+4. Open http://localhost:3000   (use Chrome, Edge or Firefox for a MIDI keyboard)
+5. In SuperCollider, open string_engine.scd and press Cmd + A, then Cmd + Enter
+
+Ready when the light in the top-right corner of the page turns green.
+Steps 3–5 can be done in any order. Controls are listed in docs/README.md.
+No sound? SuperCollider plays through the Mac's sound output from when it started. Pick your output in
+System Settings > Sound, then in SuperCollider choose Server > Reboot Server and run the file again.

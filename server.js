@@ -16,10 +16,46 @@ const udpPort = new osc.UDPPort({
   remotePort: 57120
 });
 
+const PING_INTERVAL_MS = 2000;
+const ENGINE_TIMEOUT_MS = 5000;
+
+let engineAlive = false;
+let lastEngineReply = 0;
+
+function setEngineAlive(alive) {
+  if (alive === engineAlive) return;
+  engineAlive = alive;
+  console.log(alive ? "SuperCollider engine ready" : "SuperCollider engine not responding");
+  io.emit("engineStatus", { ready: alive });
+}
+
+udpPort.on("message", (msg) => {
+  if (msg.address === "/engineReady") {
+    lastEngineReply = Date.now();
+    setEngineAlive(true);
+  }
+});
+
+udpPort.on("error", (err) => {
+  if (err.code === "ECONNREFUSED" || /ECONNREFUSED/.test(err.message)) return;
+  console.error("OSC error:", err.message);
+});
+
+udpPort.on("ready", () => {
+  setInterval(() => {
+    udpPort.send({ address: "/ping", args: [] });
+
+    if (engineAlive && Date.now() - lastEngineReply > ENGINE_TIMEOUT_MS) {
+      setEngineAlive(false);
+    }
+  }, PING_INTERVAL_MS);
+});
+
 udpPort.open();
 
 io.on("connection", (socket) => {
   console.log("Browser connected");
+  socket.emit("engineStatus", { ready: engineAlive });
 
   socket.on("control", (data) => {
     udpPort.send({
@@ -31,9 +67,18 @@ io.on("connection", (socket) => {
     });
   });
 
-  socket.on("playNote", (data) => {
-    console.log("playNote received:", data);
+  socket.on("preset", (data) => {
+    udpPort.send({
+      address: "/preset",
+      args: [
+        String(data.instrument),
+        String(data.name),
+        Number(data.value)
+      ]
+    });
+  });
 
+  socket.on("playNote", (data) => {
     udpPort.send({
       address: "/playNote",
       args: [

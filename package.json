@@ -1,10 +1,10 @@
 {
-  "name": "string-quartet-web",
+  "name": "quattro-formaggi",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "Quattro Formaggi: a string quartet reimagined as a synthesizer (browser UI, Node bridge, SuperCollider engine)",
+  "main": "server.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "node server.js"
   },
   "keywords": [],
   "author": "",
