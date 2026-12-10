@@ -13,7 +13,7 @@ function noteName(midi) {
   return NOTE_NAMES[midi % 12] + (Math.floor(midi / 12) - 1);
 }
 
-let instrumentIndex = instruments.findIndex((inst) => inst.id === "cello");
+let instrumentIndex = instruments.findIndex((inst) => inst.id === "viola");
 let currentInstrument = instruments[instrumentIndex].id;
 let octaveShift = 0;
 
@@ -37,9 +37,17 @@ try {
   if (!Number.isNaN(saved)) velocityLevel = Math.max(1 / 127, Math.min(1, saved));
 } catch (err) {}
 
+function padBrightCurve() {
+  return Math.pow(macros.y, 1.45);
+}
+
 function playedVelocity() {
-  const v = (0.38 + macros.y * 0.48) * (velocityLevel / DEFAULT_VELOCITY);
+  const v = (0.38 + padBrightCurve() * 0.48) * (velocityLevel / DEFAULT_VELOCITY);
   return Math.max(0.02, Math.min(1, v));
+}
+
+function playedAmp() {
+  return 0.16 + padBrightCurve() * 0.06;
 }
 
 const activeNotes = {};
@@ -231,9 +239,8 @@ function sendMacroControlsNow() {
   const bowNoiseFreq = 1000 + brightCurve * 4200;
   const oscSpread = 0.04 + brightCurve * 0.14;
 
-  const amp = 0.16 + brightCurve * 0.06;
-  const velocity = Math.max(0.02, Math.min(1,
-    (0.38 + brightCurve * 0.48) * (velocityLevel / DEFAULT_VELOCITY)));
+  const amp = playedAmp();
+  const velocity = playedVelocity();
 
   sendControl("bowForce", bowForce);
   sendControl("bowVel", bowVel);
@@ -664,13 +671,13 @@ function playNoteForKey(key) {
   socket.emit("playNote", {
     note: actualNote,
     velocity: playedVelocity(),
-    amp: 0.16 + macros.y * 0.06,
+    amp: playedAmp(),
     instrument: instrumentAtStart
   });
 
   highlightMidi(actualNote, true);
   emitRipple(playedVelocity());
-  looperNoteOn(actualNote, playedVelocity(), 0.16 + macros.y * 0.06);
+  looperNoteOn(actualNote, playedVelocity(), playedAmp());
 }
 
 function stopNoteForKey(key) {
@@ -715,6 +722,11 @@ document.addEventListener("keydown", (event) => {
 
   if (key === "q" && looper.state === "looping") {
     if (!event.repeat) toggleQuantize();
+    return;
+  }
+
+  if (key === "h" && event.shiftKey && looper.state === "looping") {
+    if (!event.repeat) toggleHumanize();
     return;
   }
 
@@ -900,13 +912,13 @@ function playMouseNote(midi) {
   socket.emit("playNote", {
     note: midi,
     velocity: playedVelocity(),
-    amp: 0.16 + macros.y * 0.06,
+    amp: playedAmp(),
     instrument: currentInstrument
   });
 
   highlightMidi(midi, true);
   emitRipple(playedVelocity());
-  looperNoteOn(midi, playedVelocity(), 0.16 + macros.y * 0.06);
+  looperNoteOn(midi, playedVelocity(), playedAmp());
 }
 
 function stopMouseNote(midi) {
@@ -1424,6 +1436,16 @@ function restoreControls() {
   setControlsOpen(open);
 }
 
+const QUANTIZE_STORAGE_KEY = "quattroFormaggi.quantizeDivision";
+const QUANTIZE_LABELS = { 2: "1/2", 3: "1/2T", 4: "1/4", 6: "1/4T", 8: "1/8", 12: "1/8T", 16: "1/16", 24: "1/16T", 32: "1/32", 48: "1/32T" };
+const HUMANIZE_MS = 12;
+const HUMANIZE_VELOCITY = 0.1;
+let quantizeStepsPerBar = 16;
+try {
+  const saved = parseInt(localStorage.getItem(QUANTIZE_STORAGE_KEY), 10);
+  if (QUANTIZE_LABELS[saved]) quantizeStepsPerBar = saved;
+} catch (err) {}
+
 const looper = {
   state: "idle",
   events: [],
@@ -1436,7 +1458,10 @@ const looper = {
   timer: null,
   raw: [],
   quantized: false,
-  grid: 0
+  humanized: false,
+  humanizeSeed: 1,
+  bars: 0,
+  bpm: 0
 };
 
 const looperBadge = document.getElementById("looperBadge");
@@ -1444,6 +1469,14 @@ const looperText = document.getElementById("looperText");
 const looperFill = document.getElementById("looperFill");
 const quantizeButton = document.getElementById("quantizeButton");
 quantizeButton.addEventListener("click", toggleQuantize);
+const quantizeDivision = document.getElementById("quantizeDivision");
+quantizeDivision.value = String(quantizeStepsPerBar);
+const humanizeButton = document.getElementById("humanizeButton");
+humanizeButton.addEventListener("click", toggleHumanize);
+quantizeDivision.addEventListener("change", () => {
+  setQuantizeDivision(parseInt(quantizeDivision.value, 10));
+  quantizeDivision.blur();
+});
 
 function looperNoteOn(note, velocity, amp) {
   if (looper.state === "armed") {
@@ -1455,7 +1488,10 @@ function looperNoteOn(note, velocity, amp) {
   }
   if (looper.state !== "recording") return;
 
-  looper.events.push({ t: performance.now() - looper.start, type: "on", note, velocity, amp });
+  looper.events.push({
+    t: performance.now() - looper.start, type: "on", note, velocity, amp,
+    padVelocity: playedVelocity(), padAmp: playedAmp()
+  });
   looper.held.add(note);
 }
 
@@ -1494,6 +1530,7 @@ function startLoop() {
 
   looper.raw = looper.events.map((ev) => ({ ...ev }));
   looper.quantized = false;
+  looper.humanized = false;
 
   looper.state = "looping";
   looper.cycleStart = now;
@@ -1528,9 +1565,11 @@ function playLoopEvent(ev) {
     if (looper.playing.has(ev.note)) playLoopEvent({ type: "off", note: ev.note });
 
     looper.playing.set(ev.note, currentInstrument);
-    socket.emit("playNote", { note: ev.note, velocity: ev.velocity, amp: ev.amp, instrument: currentInstrument });
+    const velocity = Math.max(0.02, Math.min(1, ev.velocity * playedVelocity() / ev.padVelocity));
+    const amp = ev.amp * playedAmp() / ev.padAmp;
+    socket.emit("playNote", { note: ev.note, velocity, amp, instrument: currentInstrument });
     highlightMidi(ev.note, true);
-    emitRipple(ev.velocity);
+    emitRipple(velocity);
   } else {
     const instrument = looper.playing.get(ev.note);
     if (!instrument) return;
@@ -1540,23 +1579,16 @@ function playLoopEvent(ev) {
   }
 }
 
-const QUANTIZE_GRIDS = [4, 6, 8, 12, 16, 24, 32, 48, 64];
-
-function detectGrid(onsets, length) {
-  for (const steps of QUANTIZE_GRIDS) {
-    const step = length / steps;
-    const err = onsets.reduce((sum, t) => {
-      const r = t % step;
-      return sum + Math.min(r, step - r);
-    }, 0) / onsets.length / step;
-    if (err < 0.12) return steps;
-  }
-  return 32;
+function loopBars(length) {
+  const options = [1, 2, 4, 8, 16];
+  const bpm = (bars) => (60000 * 4 * bars) / length;
+  return options.find((bars) => bpm(bars) >= 70 && bpm(bars) < 140)
+    || options.reduce((best, bars) => (Math.abs(bpm(bars) - 120) < Math.abs(bpm(best) - 120) ? bars : best));
 }
 
-function quantizeLoop(raw, length) {
-  const onsets = raw.filter((ev) => ev.type === "on").map((ev) => ev.t);
-  const steps = detectGrid(onsets, length);
+function quantizeLoop(raw, length, stepsPerBar) {
+  const bars = loopBars(length);
+  const steps = bars * stepsPerBar;
   const step = length / steps;
 
   const out = [];
@@ -1576,19 +1608,47 @@ function quantizeLoop(raw, length) {
 
   out.forEach((ev) => { ev.t = ((ev.t % length) + length) % length; });
   out.sort((a, b) => a.t - b.t || (a.type === "off" ? -1 : 1));
-  return { events: out, steps };
+  return { events: out, bars, bpm: Math.round((60000 * 4 * bars) / length) };
 }
 
-function toggleQuantize() {
-  if (looper.state !== "looping") return;
+function humanizeLoop(events, length, seed) {
+  let state = seed;
+  const random = () => {
+    state = (state * 16807) % 2147483647;
+    return state / 2147483647;
+  };
 
-  looper.quantized = !looper.quantized;
+  const out = [];
+  const open = new Map();
+  events.forEach((ev) => {
+    if (ev.type === "on") {
+      const shift = (random() * 2 - 1) * HUMANIZE_MS;
+      const scale = 1 + (random() * 2 - 1) * HUMANIZE_VELOCITY;
+      open.set(ev.note, shift);
+      out.push({ ...ev, t: ev.t + shift, velocity: Math.max(0.02, Math.min(1, ev.velocity * scale)), amp: ev.amp * scale });
+    } else {
+      const shift = open.has(ev.note) ? open.get(ev.note) : 0;
+      open.delete(ev.note);
+      out.push({ ...ev, t: ev.t + shift });
+    }
+  });
+
+  out.forEach((ev) => { ev.t = ((ev.t % length) + length) % length; });
+  out.sort((a, b) => a.t - b.t || (a.type === "off" ? -1 : 1));
+  return out;
+}
+
+function applyQuantize() {
   if (looper.quantized) {
-    const q = quantizeLoop(looper.raw, looper.length);
+    const q = quantizeLoop(looper.raw, looper.length, quantizeStepsPerBar);
     looper.events = q.events;
-    looper.grid = q.steps;
+    looper.bars = q.bars;
+    looper.bpm = q.bpm;
   } else {
     looper.events = looper.raw.map((ev) => ({ ...ev }));
+  }
+  if (looper.humanized) {
+    looper.events = humanizeLoop(looper.events, looper.length, looper.humanizeSeed);
   }
 
   const pos = performance.now() - looper.cycleStart;
@@ -1599,6 +1659,28 @@ function toggleQuantize() {
   }
 
   updateLooperBadge();
+}
+
+function setQuantizeDivision(stepsPerBar) {
+  quantizeStepsPerBar = stepsPerBar;
+  try {
+    localStorage.setItem(QUANTIZE_STORAGE_KEY, String(stepsPerBar));
+  } catch (err) {}
+  if (looper.state === "looping" && looper.quantized) applyQuantize();
+  else updateLooperBadge();
+}
+
+function toggleQuantize() {
+  if (looper.state !== "looping") return;
+  looper.quantized = !looper.quantized;
+  applyQuantize();
+}
+
+function toggleHumanize() {
+  if (looper.state !== "looping") return;
+  looper.humanized = !looper.humanized;
+  if (looper.humanized) looper.humanizeSeed = 1 + Math.floor(Math.random() * 2147483646);
+  applyQuantize();
 }
 
 function stopLoop() {
@@ -1620,8 +1702,11 @@ function updateLooperBadge() {
   quantizeButton.classList.toggle("on", looper.state === "looping" && looper.quantized);
   quantizeButton.innerText = looper.quantized ? "Quantized" : "Quantize";
   quantizeButton.title = looper.quantized
-    ? `Snapped to ${looper.grid} steps per loop · Q or click for your own timing`
-    : "Snap the notes to a clean rhythm (Q)";
+    ? `Snapped to ${QUANTIZE_LABELS[quantizeStepsPerBar]} (${looper.bars} bar${looper.bars > 1 ? "s" : ""}, about ${looper.bpm} BPM) · Q or click for your own timing`
+    : `Snap the notes to ${QUANTIZE_LABELS[quantizeStepsPerBar]} (Q)`;
+  quantizeDivision.value = String(quantizeStepsPerBar);
+  humanizeButton.classList.toggle("on", looper.state === "looping" && looper.humanized);
+  humanizeButton.innerText = looper.humanized ? "Humanized" : "Humanize";
   if (looper.state !== "looping") looperFill.style.width = "0%";
 }
 

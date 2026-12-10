@@ -51,7 +51,8 @@ Controls
 | Note Strength | + / − keys, or the Velocity knob |
 | Randomize Patch | Space, Double Click the Mood Pad, or the Randomize button |
 | Loop a Phrase | Enter (ready) → play → Enter (loops) → Enter (stops) |
-| Quantize the Loop | Q while looping (again to undo) |
+| Quantize the Loop | Q while looping (again to undo); choose 1/2 to 1/32 or triplets next to the Quantize button |
+| Humanize the Loop | Shift + H while looping (again to undo) |
 | Open / Close Under the hood | Tab |
 | Edit a Parameter | Drag its knob up / down (Shift for fine control); double-click to reset |
 | Reset an Instrument | Reset button below the Under the hood button |
@@ -63,7 +64,7 @@ Looper
 
 Press Enter, then play a phrase: recording starts on the first note. Press Enter again on the beat where the phrase would begin again, and it loops straight away without a gap. Press Enter a third time to stop.
 
-While it loops, everything can be changed live: the Mood Pad, the knobs, Under the hood, even the instrument. You can keep playing on top of it. Press Q to quantize: the grid is found from the loop itself, with no tempo to set.
+While it loops, everything can be changed live: the Mood Pad, the knobs, Under the hood, even the instrument. You can keep playing on top of it. Press Q to quantize, and pick the grid next to the Quantize button: 1/2, 1/4, 1/8, 1/16 or 1/32, each also as a triplet (T). The tempo is detected from the loop's length, treating it as whole bars of 4/4 between 70 and 140 BPM. Press Shift + H, or the Humanize button, to loosen the loop slightly: each note moves by up to 12 ms and its velocity changes by up to 10%. Press either again to undo.
 
 ⸻
 

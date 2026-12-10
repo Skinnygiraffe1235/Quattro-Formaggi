@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="style.css">
 </head>
 
-<body data-instrument="cello">
+<body data-instrument="viola">
 
   <div class="stage">
     <div id="plugin" class="plugin">
@@ -180,6 +180,19 @@
             <span id="looperText" class="looperText"></span>
             <span class="looperBar"><span id="looperFill" class="looperFill"></span></span>
             <button id="quantizeButton" class="quantizeButton" type="button">Quantize</button>
+            <select id="quantizeDivision" class="quantizeDivision" title="Quantize grid">
+              <option value="2">1/2</option>
+              <option value="3">1/2T</option>
+              <option value="4">1/4</option>
+              <option value="6">1/4T</option>
+              <option value="8">1/8</option>
+              <option value="12">1/8T</option>
+              <option value="16">1/16</option>
+              <option value="24">1/16T</option>
+              <option value="32">1/32</option>
+              <option value="48">1/32T</option>
+            </select>
+            <button id="humanizeButton" class="quantizeButton" type="button" title="Loosen the timing and dynamics slightly (Shift + H)">Humanize</button>
           </div>
         </div>
 

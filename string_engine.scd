@@ -27,7 +27,7 @@ s.waitForBoot({
 
         held = gate.max(Line.kr(1, 0, 0.05) > 0);
 
-        vel = velocity.clip(0.01, 1);
+        vel = velocity.lag(0.05).clip(0.01, 1);
         pressure = vel.linlin(0, 1, 0.60, 1.25);
         spread = oscSpread * vel.linlin(0, 1, 0.70, 1.15);
 
@@ -135,7 +135,7 @@ s.waitForBoot({
         signal = ((signal * 0.35 * drive) + satBias).tanh - satBias.tanh;
         signal = signal / (0.75 * drive).tanh * (drive * 0.6).pow(-0.2);
 
-        outGain = amp * vel.linlin(0, 1, 0.4, 0.90) * masterVol.lag(0.05);
+        outGain = amp.lag(0.05) * vel.linlin(0, 1, 0.4, 0.90) * masterVol.lag(0.05);
         signal = LeakDC.ar(signal) * outGain;
         signal = LPF.ar(signal, 12000);
         signal = Limiter.ar(signal, 0.95);
@@ -324,7 +324,12 @@ s.waitForBoot({
         ];
 
         synth = Synth(\stringQuartetVoice, args);
-        ~webNotes[noteKey] = (synth: synth, instrument: instrument);
+        ~webNotes[noteKey] = (
+            synth: synth,
+            instrument: instrument,
+            velBase: velocity / ~webControls[\velocity].max(0.001),
+            ampBase: amp / ~webControls[\amp].max(0.001)
+        );
 
         synth;
     };
@@ -344,6 +349,16 @@ s.waitForBoot({
         { name == \masterVol } {
             ~reverbSynth.set(\masterVol, value);
             ~webNotes.do { |voice| voice[\synth].set(\masterVol, value) };
+        }
+        { name == \velocity } {
+            ~webNotes.do { |voice|
+                voice[\synth].set(\velocity, (voice[\velBase] * value).clip(0.02, 1));
+            };
+        }
+        { name == \amp } {
+            ~webNotes.do { |voice|
+                voice[\synth].set(\amp, voice[\ampBase] * value);
+            };
         }
         { ~relativeParams.includes(name) } {
             ~webNotes.do { |voice|

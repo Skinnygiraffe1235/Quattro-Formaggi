@@ -518,6 +518,32 @@ button { font-family: inherit; }
 
 .looperBadge.looping .quantizeButton { display: block; }
 
+.quantizeDivision {
+  display: none;
+  height: 20px;
+  padding: 0 6px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 5px;
+  background: #16151a;
+  color: var(--text-dim);
+  font-family: inherit;
+  font-size: 9px;
+  font-weight: var(--label-weight);
+  letter-spacing: 1px;
+  cursor: pointer;
+  pointer-events: auto;
+  outline: none;
+  transition: color 0.15s, border-color 0.15s;
+}
+
+.looperBadge.looping .quantizeDivision { display: block; }
+
+.quantizeDivision:hover,
+.quantizeDivision:focus-visible {
+  color: var(--text);
+  border-color: rgba(255, 255, 255, 0.28);
+}
+
 .quantizeButton:hover {
   color: var(--text);
   border-color: rgba(255, 255, 255, 0.28);
