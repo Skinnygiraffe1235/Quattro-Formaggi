@@ -11,6 +11,14 @@ It is played by feel rather than by technical settings. One gesture on the Mood 
 
 ⸻
 
+Video
+
+Watch the tutorial on YouTube: https://youtu.be/HCvazd2YH_s
+
+[![Quattro Formaggi tutorial](https://img.youtube.com/vi/HCvazd2YH_s/maxresdefault.jpg)](https://youtu.be/HCvazd2YH_s)
+
+⸻
+
 Features
 
 * Four instruments: Violin I, Violin II, Viola and Cello, each with its own preset and colour theme
